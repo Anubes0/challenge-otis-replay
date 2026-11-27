@@ -72,7 +72,3 @@ As telas só chamam `src/servicos/replayService.js`. Para ligar uma API, basta t
 - Dados locais ao navegador: outra pessoa ou outro navegador não vê as alterações.
 - Imagens de evidência: JPEG, PNG ou WebP, até 1 MB cada e 2 MB no total.
 - Não verificados: leitor de tela real, Firefox e Safari.
-
-## Verificação
-
-`npm test` roda 89 testes. Os roteiros de ponta a ponta (Playwright, instalado à parte) estão em `docs/verificacao/` e as capturas em `docs/evidencias/`. O deploy no GitHub Pages roda os testes antes de publicar (`.github/workflows/deploy.yml`).
