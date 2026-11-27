@@ -1,0 +1,371 @@
+REPLAY — relato de verificação do ciclo principal (visão de Rafael)
+Executado em 28/10/2026 · Windows 11 · Node v24.20.0 · Chromium do Playwright 1.64.1 (headless)
+App em http://localhost:5181/ (npm run dev)
+
+Percurso verificado: Rafael abre uma ocorrência → consulta casos anteriores → inicia o atendimento →
+registra ações e resultado → conclui a visita → esse atendimento aparece como referência numa nova
+ocorrência do mesmo elevador.
+
+O que foi acrescentado nesta rodada (o resto do percurso já existia):
+- No caso novo, o registro mais recente do equipamento é identificado ("Registro mais recente deste
+  equipamento") e fica sempre visível.
+- Pendências abertas em atendimentos anteriores do equipamento ganham um aviso no topo da seção.
+- Ocorrência anterior ainda não resolvida mostra "Situação hoje". Por exemplo: "Pendente: a visita foi
+  concluída, mas a ocorrência não foi resolvida".
+- O "Depois" de cada registro anterior traz o próximo relato no mesmo equipamento, com o intervalo
+  (contado da resolução, da última visita ou da abertura). Sem vínculo confirmado, aparece com a frase
+  "isso não indica, por si só, que a intervenção anterior falhou". Nenhum vínculo é criado sozinho.
+- O histórico do equipamento separa "Reincidência confirmada" de "Novo relato", que é neutro.
+- Uma ocorrência ativa com visita concluída aparece como "visita concluída, ainda não resolvida".
+
+1. Testes automatizados — npm test: 76/76 aprovados
+   3 novos em tests/ciclo.test.js:
+   - o ciclo com pendência (a ocorrência fica Pendente e vira referência, inclusive depois de recarregar);
+   - o ciclo sem pendência, com resolução explícita;
+   - a distinção entre retorno confirmado e novo relato.
+   Uma mutação proposital (tratar todo relato como sem vínculo) derrubou o teste do histórico; foi desfeita.
+   ✔ iniciar visita exige responsável e ocorrência ativa
+   ✔ iniciar visita muda para Em atendimento, gera evento e grava o técnico da visita
+   ✔ clique duplo e recarregamento não criam duas visitas; continuar abre a mesma
+   ✔ reencaminhar fica bloqueado com visita aberta e a autoria da visita não muda
+   ✔ reencaminhar sem visita aberta continua funcionando (inclusive em ocorrência Pendente)
+   ✔ observações e intervenções acumulam com horário, autoria e ordem estável
+   ✔ correção preserva o original, aponta para ele e entra no resumo da visita
+   ✔ visita concluída não recebe novas atualizações, esperas nem nova conclusão
+   ✔ espera: uma aberta por visita, com motivo e instantes válidos
+   ✔ concluir a visita fecha a espera aberta no mesmo instante e registra o evento
+   ✔ regras de evidência: tipo pelo conteúdo, tamanho declarado e limites
+   ✔ imagem válida é anexada ao evento e continua disponível depois de recarregar
+   ✔ imagem recusada não grava nem o texto da atualização
+   ✔ o total de 2 MB de imagens é respeitado entre registros
+   ✔ quota cheia: nada é gravado pela metade e os registros antigos continuam
+   ✔ conclusão exige intervenção ou motivo, resultado e confirmação de pendência
+   ✔ o serviço recusa conclusão incompleta sem mudar nada
+   ✔ sem intervenção: registra a ausência e o motivo, não "nenhuma necessária"
+   ✔ resolver é bloqueado com visita aberta, com pendência e antes de qualquer visita
+   ✔ caso de demonstração: duas visitas, pendência acompanhada e resolução explícita
+   ✔ eventos com o mesmo instante seguem a ordem de registro
+   ✔ migração v1→v2 guarda cópia, preserva ids, códigos, sequência e campos, sem inventar resultados
+   ✔ migração que não consegue guardar a cópia não altera nada
+   ✔ migração que falha ao gravar mantém o original e tenta de novo na próxima leitura
+   ✔ dados já na versão atual não são migrados de novo nem ressemeados
+   ✔ ciclo: visita concluída com pendência vira referência no caso seguinte, sem resolver nem vincular nada
+   ✔ ciclo: sem pendência a ocorrência espera a resolução explícita; o novo relato conta a partir dela
+   ✔ histórico: retorno confirmado e novo relato sem vínculo ficam distintos
+   ✔ fila de Rafael: só os chamados dele, por prioridade; o de Camila (emergência) não entra
+   ✔ técnico sem chamados ativos tem fila vazia; concluídos incluem visitas feitas por ele
+   ✔ visão de demonstração: Rafael por padrão, troca persistida e técnico inexistente recusado
+   ✔ AUR-02 atual: anteriores do mesmo equipamento, reincidência confirmada primeiro, com motivo factual
+   ✔ antecedente confirmado do caso atual vem primeiro; sem vínculo, a mesma categoria vem antes do resto
+   ✔ cenário: instalação nova já tem o caso de Rafael; preparar de novo não duplica
+   ✔ cenário em dados antigos: AUR-02 sem responsável é encaminhado a Rafael uma única vez
+   ✔ cenário com o AUR-02 de outro técnico: preserva e cria um caso fictício identificado
+   ✔ endereços: entrada padrão é Meus atendimentos e as rotas com ocorrência voltam ao recarregar
+   ✔ voltar retorna à origem: REPLAY de um anterior → caso de Rafael; comparação → REPLAY → caso
+   ✔ voltar sem origem (depois de recarregar): caso do técnico em Meus atendimentos; de outro, na Operação
+   ✔ busca por código, prédio, equipamento e resumo (sem diferenciar acentos)
+   ✔ filtros combinam situação, prioridade e equipamento
+   ✔ fila coloca ativas por prioridade antes dos registros resolvidos
+   ✔ contadores e carga são derivados dos registros
+   ✔ o REPLAY é só consulta: não grava nem acrescenta eventos
+   ✔ na abertura não aparecem responsável, visitas, resultado nem resolução posteriores
+   ✔ situação na etapa acompanha os registros, sem copiar a situação atual
+   ✔ responsável de um reencaminhamento posterior não aparece antes
+   ✔ correção só aparece a partir do seu registro; o original e o motivo ficam consultáveis
+   ✔ espera: aberta com duração parcial até o ponto e encerrada só no fim registrado
+   ✔ pendência: não existe antes da origem, aberta na visita 1 e concluída só no retorno
+   ✔ evidência só fica visível a partir do evento a que pertence
+   ✔ resultado: ausente antes da conclusão, o da visita 1 ao voltar e o final só no fim
+   ✔ registros do mesmo instante seguem a ordem gravada (seq)
+   ✔ legado: marcos derivados identificados, nada salvo como evento e lacunas explícitas
+   ✔ vínculo legado só é conhecido a partir de confirmedAt
+   ✔ ocorrência só com a abertura e equipamento sem histórico não quebram
+   ✔ candidatas: mesmo equipamento, resolvidas antes da abertura; motivos para as demais
+   ✔ confirmar vínculo grava autoria, data e motivo, com evento nos dois casos, sem reabrir nada
+   ✔ vínculo recusado: própria, outro equipamento, ordem, resolução depois, duplicado e segundo antecedente
+   ✔ ciclo é recusado mesmo em cadeia antiga inconsistente
+   ✔ invalidar preserva a confirmação original (inclusive de vínculo antigo sem status)
+   ✔ substituir antecedente: invalida e cria juntos; falha de gravação não deixa metade
+   ✔ comparação: mesmo equipamento, ausência explícita e nada de nota
+   ✔ histórico do equipamento: ordem cronológica, classificação e vínculos
+   ✔ semeia os exemplos só na primeira inicialização e preserva as datas depois
+   ✔ os exemplos cobrem os cenários pedidos e não têm eventos no futuro
+   ✔ o contexto do AUR-02 traz intervenção, resultado, vínculo posterior e pendência
+   ✔ registro legado mantém a intervenção como ausente (null), sem inventar conclusão
+   ✔ equipamento sem histórico devolve contexto vazio, sem erro
+   ✔ criar ocorrência gera código, data, evento de abertura e persiste
+   ✔ criar ocorrência recusa equipamento de outro prédio e campos vazios
+   ✔ encaminhar e trocar responsável mantém os dois eventos e atualiza a situação
+   ✔ não encaminha ocorrência resolvida nem para o mesmo responsável
+   ✔ conteúdo salvo inválido gera erro e não é apagado nem sobrescrito
+   ✔ falha de gravação não aplica a alteração
+   ✔ restaurar exemplos guarda cópia do conteúdo anterior
+
+2. Build — npm run build: concluído sem erros.
+
+3. Navegador, ciclo principal — node docs/verificacao/fluxos-ciclo-principal.mjs
+   Tudo pela interface, com dados fictícios, desktop 1440×900. Inclui recarregamentos e termina no celular,
+   com 390×844 nos dados criados. Capturas 38 a 44.
+   OK   1. Rafael abre o chamado do AUR-02 em Meus atendimentos
+   OK   2. consulta os casos anteriores do mesmo elevador, com o que foi feito e o resultado
+   OK   2. abre o REPLAY de um anterior e volta ao caso
+   OK   3. inicia a visita e registra observação e intervenção, com os anteriores ao lado
+   OK   4. o diálogo deixa claro que concluir a visita não resolve a ocorrência
+   OK   4. visita concluída; a ocorrência fica Pendente, sem data de resolução
+   OK   4. com pendência aberta, "Resolver" não é oferecido
+   OK   4. no caso: a visita com resultado e a pendência continuam visíveis
+   OK   4. o chamado continua na fila de Rafael como Pendente
+   OK   4. depois de recarregar, a visita, o resultado e a pendência continuam
+   OK   5. nova ocorrência do AUR-02 registrada e encaminhada a Rafael
+   OK   6. o atendimento de Rafael aparece como referência no caso novo
+   OK   6. a ocorrência anterior aparece como não resolvida, com a pendência visível
+   OK   6. o retorno aparece no histórico, sem afirmar falha da intervenção
+   OK   6. nenhuma frase afirma que a intervenção falhou
+   OK   6. nenhum vínculo é criado automaticamente
+   OK   6. o registro anterior a ele também mostra o novo relato que veio depois
+   OK   6. REPLAY do atendimento de Rafael: visita concluída, pendência aberta, sem resolução
+   OK   6. voltar do REPLAY retorna ao caso novo
+   OK   6. comparação do atendimento anterior com o caso novo
+   OK   6. histórico do equipamento: retorno confirmado e novo relato sem vínculo ficam distintos
+   OK   6. voltar do histórico retorna ao caso novo
+   OK   7. depois de recarregar, a referência, a pendência e o novo relato continuam
+   OK   7. recarregar não alterou nada: anterior Pendente, sem vínculo novo, 8 ocorrências
+   OK   8. celular: a fila de Rafael mostra o chamado novo e o anterior ainda pendente
+   OK   8. celular: o caso novo mostra a referência com a pendência, sem rolagem horizontal
+   OK   8. celular: REPLAY da referência e volta ao caso
+   OK   8. celular: durante a nova visita, a referência fica a uma troca de seção
+   OK   8. celular: o rascunho continua ao voltar ao registro
+   OK   8. celular: sem rolagem horizontal no registro da visita
+   OK   console sem erros no ciclo
+   
+   31/31 verificações OK
+
+4. Regressões (roteiros sem mudança nesta rodada)
+   Visão do técnico — fluxos-foco-tecnico.mjs
+   OK   1. sem endereço, abre Meus atendimentos na visão de Rafael
+   OK   1. menu prioriza Meus atendimentos e põe a Operação como apoio
+   OK   1. "Registrar ocorrência" não é a ação principal da visão do técnico
+   OK   2. fila de Rafael: só os chamados dele, por prioridade — OC-2026-0007,OC-2026-0004
+   OK   2. o chamado de emergência da Camila não é aberto como de Rafael
+   OK   3. o caso mostra problema, equipamento, prédio e condições relatadas
+   OK   4. "Atendimentos anteriores que podem ajudar" vem logo depois do resumo atual — btn-voltar > faixa-caso > resumo-atual > anteriores > seu-atendimento > detalhe-bloco
+   OK   4. pelo menos dois registros anteriores do AUR-02, com intervenção e resultado
+   OK   4. motivo factual visível, sem porcentagem nem pontuação
+   OK   4. quem atendeu, quando, pendência e o que aconteceu depois
+   OK   4. não exige vínculo confirmado para consultar
+   OK   5. REPLAY do registro anterior abre a partir do caso
+   OK   5. voltar retorna ao caso atual de Rafael
+   OK   6. compara o anterior com o caso atual
+   OK   6. voltar da comparação retorna ao caso
+   OK   7. o registro da visita mostra os atendimentos anteriores ao lado
+   OK   7. do registro da visita, o REPLAY volta para o registro
+   OK   7. o rascunho continua no campo depois de consultar o REPLAY
+   OK   7. do registro, voltar leva ao caso; a visita aparece como em andamento
+   OK   7. continuar visita mantém o rascunho
+   OK   7. o rascunho não foi gravado como registro
+   OK   7. o registro salvo continua funcionando
+   OK   7. troca explícita para os atendimentos anteriores
+   OK   7. voltar ao registro mantém o texto digitado
+   OK   8. chamado de Rafael num equipamento sem histórico: estado claro
+   OK   8. equipamento sem ocorrências na consulta do histórico
+   OK   9. Operação identificada como apoio, com registrar ocorrência
+   OK   9. cadastro e encaminhamento continuam na Operação
+   OK   9. o chamado encaminhado aparece na fila de Rafael
+   OK   10. recarregar mantém a visão de Rafael e o caso aberto
+   OK   10. recarregar não cria registros
+   OK   10. trocar para Camila limpa a seleção de Rafael e mostra só os chamados dela
+   OK   10. a visão escolhida (Camila) sobrevive ao recarregar
+   OK   10. endereço de um caso de Rafael na visão da Camila não é apresentado como dela
+   OK   10. sem chamados atribuídos: estado claro, nenhum chamado alheio aberto
+   OK   10. o cenário de demonstração não é oferecido quando Rafael já tem o caso do AUR-02
+   OK   cenário: com o AUR-02 sem responsável, nada muda sozinho
+   OK   cenário: o diálogo explica o que será feito antes de confirmar
+   OK   cenário: o AUR-02 sem responsável foi encaminhado a Rafael uma única vez
+   OK   cenário: Rafael vê o caso com os anteriores
+   OK   cenário: a ação deixa de ser oferecida
+   OK   cenário: caso de outra pessoa é preservado e o diálogo diz isso
+   OK   cenário: caso fictício identificado criado para Rafael; o da Camila intacto
+   OK   cenário: o caso fictício mostra os anteriores do AUR-02
+   OK   11. celular: começa pela fila pessoal, sem caso espremido
+   OK   11. celular: sem rolagem horizontal — 390px
+   OK   11. teclado: Enter no item abre o caso
+   OK   11. celular: resumo e anteriores vêm antes do trabalho do técnico
+   OK   11. celular: a visão do técnico não tem rolagens internas concorrentes — 0 áreas com rolagem própria
+   OK   11. celular: troca explícita para os anteriores durante a visita
+   OK   11. celular: o rascunho continua ao voltar ao registro
+   OK   11. celular: atendimento sem rolagem horizontal
+   OK   11. foco: voltar ao caso e o botão Voltar da lista está visível
+   OK   console sem erros nos fluxos
+   
+   54/54 verificações OK
+
+   Bloco 03 — fluxos-bloco-03.mjs
+   OK   preparação: episódio do AUR-02 resolvido pelo fluxo do bloco 02
+   OK   "Abrir REPLAY" do atendimento abre a rota própria — http://localhost:5181/#/replay/oc-aur02-atual
+   OK   sem reprodução automática ao abrir: começa no primeiro registro e fica parado
+   OK   na abertura: situação Aberta, sem responsável, visitas nem resultado
+   OK   situação atual (hoje) separada da situação na etapa
+   OK   controles de início desativados no primeiro registro
+   OK   próximo: encaminhamento traz Rafael como responsável
+   OK   seleção direta: início da primeira visita, em andamento
+   OK   antes da correção, o texto original é o que aparece
+   OK   intervenção com a evidência no registro selecionado
+   OK   evidência não aparece antes do seu evento
+   OK   início da espera: aberta neste ponto
+   OK   depois da correção: texto corrigido, com original e motivo consultáveis
+   OK   original e motivo continuam acessíveis
+   OK   conclusão da visita 1: Pendente, pendência aberta, espera encerrada, não resolvida
+   OK   conclusão da pendência no retorno, com a nota
+   OK   resultado da segunda visita: Aguardando encerramento
+   OK   último: resolução, controles do fim desativados
+   OK   voltar à primeira visita: o resultado final some do painel
+   OK   registros do mesmo instante na ordem gravada — Abertura > Encaminhamento > Início de visita > Observação > Intervenção > Início de espera > Correção > Fim de espera > Conclusão de visita > Início de visita > Intervenção > Conclusão de pendência > Conclusão de visita > Resolução de ocorrência
+   OK   filtro da visita 2 mostra só os registros dela, mas o contexto usa tudo até o ponto
+   OK   setas na lista avançam e o foco acompanha
+   OK   controle de posição responde ao teclado
+   OK   reproduzir em 2× avança registro a registro — posição 3
+   OK   navegar manualmente pausa a reprodução
+   OK   pausar interrompe a passagem
+   OK   ao chegar ao fim, a reprodução para e oferece recomeçar
+   OK   abrir imagem pausa a reprodução e mantém a posição
+   OK   consulta, reprodução e filtros não alteraram os dados salvos
+   OK   sair durante a reprodução volta à origem e não deixa timer agindo
+   OK   candidatas: só do AUR-02 e já resolvidas antes da nova — OC-2026-0007, OC-2026-0003, OC-2026-0002
+   OK   revisão lado a lado dos dois registros
+   OK   sem justificativa e confirmação, não grava
+   OK   vínculo confirmado uma única vez, com autoria, data e justificativa
+   OK   evento de vínculo nas duas ocorrências
+   OK   a ocorrência anterior não foi reaberta nem alterada
+   OK   detalhe mostra o antecedente e a justificativa
+   OK   comparação: rótulos claros, ativa em andamento, ausência não vira zero
+   OK   na substituição, o antecedente atual não aparece como candidata
+   OK   substituição: o anterior invalidado com motivo e o novo ativo
+   OK   depois de recarregar: antecedente novo e o invalidado no histórico
+   OK   histórico do equipamento: cronológico, classificado e com vínculos legíveis
+   OK   no REPLAY do caso antigo, o vínculo não é conhecido antes da confirmação
+   OK   na confirmação ele aparece ativo
+   OK   depois da invalidação aparece invalidado, sem sumir
+   OK   voltar do REPLAY aberto pelo histórico retorna a Equipamentos
+   OK   legado: marcos derivados identificados e histórico parcial avisado
+   OK   legado: responsável e intervenção explicitamente não documentados
+   OK   legado: nenhum evento inventado foi salvo
+   OK   sem candidata: explica o motivo sem falhar
+   OK   um único registro: controles desativados sem erro
+   OK   REPLAY de ocorrência inexistente explica e oferece voltar
+   OK   celular: REPLAY sem rolagem horizontal — 390px
+   OK   celular: controles funcionam
+   OK   celular: comparação legível sem rolagem horizontal — 390px
+   OK   celular: tocar no equipamento abre o histórico, com volta clara
+   OK   console sem erros nos fluxos
+   
+   57/57 verificações OK
+
+   Bloco 02 — fluxos-bloco-02.mjs
+   OK   preparação: OC-2026-0007 do AUR-02 encaminhada a Rafael
+   OK   clique duplo em "Iniciar visita" cria uma única visita
+   OK   abre o registro do atendimento no endereço próprio — http://localhost:5181/#/atendimento/oc-aur02-atual
+   OK   ocorrência passa a Em atendimento, com evento de início
+   OK   visita mostra técnico e autoria declarada
+   OK   consulta o contexto anterior do AUR-02 ao lado do registro
+   OK   observação e intervenção acumulam com horário e autoria
+   OK   imagem anexada aparece como miniatura no registro
+   OK   formato não aceito é recusado com mensagem
+   OK   conteúdo ilegível é recusado com mensagem
+   OK   tamanho acima de 1 MB é recusado com mensagem
+   OK   serviço confere o conteúdo: PNG declarado como JPEG é recusado e nada é gravado
+   OK   armazenamento cheio: erro explicado, nada gravado e o texto continua no campo
+   OK   correção acrescenta registro com motivo e mantém o original
+   OK   espera iniciada com motivo
+   OK   com visita aberta, trocar responsável fica bloqueado com explicação
+   OK   continuar visita abre o registro existente
+   OK   conclusão vazia mostra os campos obrigatórios — 4 mensagens
+   OK   "Não restabelecido" sem pendência é recusado —  Sim Não Com o resultado "Não restabelecido", registre o próximo passo necessário como pendência. A espera aberta (Aguardando material) será encerrada no mesmo instante da conclusão. Concluir a visita não resolve a ocorrência. Há campos a corrigir antes de concluir a visita. Cancelar Concluir visita
+   OK   diálogo avisa que a espera será encerrada e que a ocorrência não será resolvida
+   OK   visita 1 termina com pendência e a ocorrência fica Pendente
+   OK   espera fechada no instante da conclusão, com evento
+   OK   depois de recarregar: registros, imagem e pendência continuam
+   OK   imagem abre no visualizador depois de recarregar
+   OK   retorno cria a visita 2 sem sobrescrever a primeira
+   OK   retorno mostra a pendência da primeira visita
+   OK   não conclui sem pendência enquanto houver pendência aberta
+   OK   Esc fecha a conclusão e devolve o foco ao botão
+   OK   pendência concluída com nota e texto original preservado
+   OK   diálogo antecipa Aguardando encerramento
+   OK   visita 2 concluída: ocorrência Aguardando encerramento, ainda sem resolução
+   OK   voltar sem origem leva ao caso de Rafael — http://localhost:5181/#/meus-atendimentos/oc-aur02-atual
+   OK   contadores contam Aguardando encerramento como em aberto — 4 em aberto 0 sem responsável 3 encaminhadas 0 em atendimento 0 pendentes 1 aguardando encerramento
+   OK   pendência concluída não aparece como aberta (pendingAction é histórico)
+   OK   resolver mostra a base (última visita) antes de confirmar
+   OK   cancelar não resolve
+   OK   ocorrência Resolvida com data e evento
+   OK   resolvida não oferece nova visita
+   OK   depois de recarregar: duas visitas, pendência e conclusão, intervenções e resolução — Registro histórico OC-2026-0007 Prioridade Alta Resolvida Porta Porta não fecha e o elevador não parte AUR-02 · Elevador social 2 · Edifício Aurora Aberta em 28/10/2026, 18:19 (há 28 min) · Resolvida em 28/10/2026, 18:47 Abrir REPLAY Relato Portaria informou que a porta do AUR-02 não fecha no térreo
+   OK   linha do tempo completa e em ordem — Abertura > Encaminhamento > Início de visita > Observação > Intervenção > Correção > Início de espera > Fim de espera > Conclusão de visita > Início de visita > Intervenção > Conclusão de pendência > Conclusão de visita > Resolução de ocorrência
+   OK   migração v1→v2 guarda cópia idêntica antes de gravar
+   OK   migração preserva ids, códigos, datas, responsáveis, sequência e vínculos
+   OK   migração não inventa resultado em visitas antigas
+   OK   fila carrega normalmente depois da migração
+   OK   celular: atendimento sem rolagem horizontal — 390px
+   OK   celular: registro da visita vem primeiro; o contexto fica a uma troca de seção
+   OK   celular: diálogo de conclusão cabe na tela
+   OK   console sem erros nos fluxos
+   
+   48/48 verificações OK
+
+   Bloco 01 — fluxos-bloco-01.mjs
+   OK   abre a central com a fila e uma ocorrência selecionada
+   OK   contadores derivados dos registros — 4 em aberto 0 sem responsável 4 encaminhadas 0 em atendimento 0 pendentes 0 aguardando encerramento
+   OK   busca por equipamento — OC-2026-0007, OC-2026-0003, OC-2026-0002
+   OK   busca pelo resumo sem acento
+   OK   filtros combinados (prédio + prioridade)
+   OK   estado sem resultados explica o que fazer
+   OK   limpar filtros devolve a fila inteira
+   OK   diálogo abre com foco no primeiro campo
+   OK   formulário inválido mostra erros perto dos campos — Escolha o prédio onde fica o elevador. | Escolha primeiro o prédio para ver os equipamentos. | Escolha a categoria do relato.
+   OK   foco vai para o primeiro campo com erro
+   OK   equipamentos listados são só os do prédio escolhido — AUR-01 · Elevador social 1, AUR-02 · Elevador social 2
+   OK   trocar o prédio limpa o equipamento
+   OK   clique duplo cria uma única ocorrência — 8 na fila
+   OK   nova ocorrência aparece selecionada com código e data — OC-2026-0008
+   OK   evento de abertura registrado
+   OK   aviso de confirmação
+   OK   equipamento sem histórico mostra estado normal
+   OK   lista técnicos com especialidade e carga real — Rafael Portas e comandos 2 ocorrências ativas
+   OK   situação e responsável atualizados
+   OK   evento de encaminhamento
+   OK   contadores atualizados — 5 em aberto 0 sem responsável 5 encaminhadas 0 em atendimento 0 pendentes 0 aguardando encerramento
+   OK   responsável atual marcado e indisponível
+   OK   troca mantém o encaminhamento anterior no histórico
+   OK   recarregar mantém as alterações e não semeia de novo
+   OK   eventos persistidos após recarregar
+   OK   contexto do AUR-02 mostra intervenção e resultado anteriores
+   OK   contexto mostra o retorno vinculado e a pendência
+   OK   registros anteriores identificados como atendimento anterior
+   OK   registro histórico resolvido não oferece encaminhamento
+   OK   registro histórico mostra o que foi feito
+   OK   registro antigo mostra a ausência explicitamente
+   OK   registro antigo identificado como migrado de planilha
+   OK   equipamentos listados com código e registros
+   OK   equipamento mostra suas ocorrências
+   OK   abrir na operação filtra pelo equipamento
+   OK   Esc fecha o diálogo e devolve o foco a quem abriu
+   OK   restaurar explica o efeito antes de confirmar
+   OK   cancelar a restauração mantém os registros
+   OK   conteúdo inválido mostra erro e não apaga nada
+   OK   celular: começa pela fila, sem detalhe espremido
+   OK   celular: sem rolagem horizontal — 390px
+   OK   celular: tocar abre o detalhe com volta clara
+   OK   celular: no detalhe, os filtros saem e a etapa começa no topo
+   OK   celular: voltar retorna à fila
+   OK   celular: formulário cabe na tela
+   OK   notebook 1280x720: sem rolagem horizontal e com fila + detalhe — 1280px
+   OK   console sem erros nos fluxos
+   
+   47/47 verificações OK
+
+5. Limites
+   - No roteiro, o novo relato chega minutos depois da visita, porque é tempo real. Os intervalos de dias
+     foram testados no serviço com relógio controlado (2 e 3 dias).
+   - "Novo relato" vale para qualquer ocorrência seguinte do mesmo equipamento; a categoria aparece no
+     texto. Ligar os dois casos como reincidência continua sendo uma decisão humana com justificativa.
+   - Leitor de tela real, Firefox e Safari: não verificados.
